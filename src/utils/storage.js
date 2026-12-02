@@ -121,7 +121,10 @@ export function formatDuration(minutes) {
  */
 export function computeDelta(actualIso, expectedHHmm, dateStr, mode = 'arrival') {
   if (!actualIso || !expectedHHmm) return null;
-  const [hh, mm] = expectedHHmm.split(':').map(Number);
+  // Une heure stockée incomplète donnerait une date invalide : on la complète
+  const normalized = normalizeHHmm(expectedHHmm);
+  if (!normalized) return null;
+  const [hh, mm] = normalized.split(':').map(Number);
   const [y, mo, d] = dateStr.split('-').map(Number);
   const expected = new Date(y, mo - 1, d, hh, mm, 0);
   const actual   = new Date(actualIso);
@@ -177,12 +180,54 @@ export function formatDateFr(dateStr) {
 }
 
 /**
+ * Met en forme une saisie d'heure au fil de la frappe : chiffres seulement,
+ * et les deux points apparaissent tout seuls.
+ *
+ *   "0"   → "0"      "093"  → "09:3"     "9"   → "09"
+ *   "09"  → "09"     "0930" → "09:30"    "930" → "09:30"
+ *
+ * Tout ce qui n'est pas un chiffre est ignoré : le champ ne peut donc
+ * contenir ni lettre ni ponctuation, même en collant du texte.
+ *
+ * Un premier chiffre de 3 à 9 ne peut pas commencer une heure (00 → 23) :
+ * c'est forcément une heure à un chiffre, on la complète avec un zéro.
+ * Taper « 930 » donne donc 09:30, et non 93:0.
+ *
+ * Les deux points n'apparaissent qu'au 3e chiffre, pour qu'effacer
+ * fonctionne sans rester bloqué sur « 09: ».
+ */
+export function maskHHmm(text) {
+  let digits = String(text ?? '').replace(/\D/g, '');
+  if (digits[0] >= '3') digits = `0${digits}`;
+  digits = digits.slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
+
+/**
+ * Complète une saisie en "HH:mm" propre, ou rend `fallback` si c'est illisible.
+ *
+ *   "9" → "09:00"   "9:5" → null (minutes incomplètes)   "930" → null
+ *
+ * À utiliser avant de stocker une heure : le reste de l'app fait
+ * `split(':')` dessus et attend donc toujours les deux parties.
+ */
+export function normalizeHHmm(text, fallback = '') {
+  const m = String(text ?? '').trim().match(/^([01]?\d|2[0-3])(?::([0-5]\d)?)?$/);
+  if (!m) return fallback;
+  return `${String(Number(m[1])).padStart(2, '0')}:${String(Number(m[2] || 0)).padStart(2, '0')}`;
+}
+
+/**
  * Parse une saisie "HH:mm" et retourne un ISO string pour la date donnée,
  * ou null si invalide.
+ *
+ * Accepte aussi une heure seule ("9", "09", "09:") = heure pile, pour que
+ * la saisie masquée reste utilisable avant d'avoir tapé les minutes.
  */
 export function parseTimeInput(hhmm, dateStr) {
-  const match = hhmm.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+  const match = String(hhmm ?? '').trim().match(/^([01]?\d|2[0-3])(?::([0-5]\d)?)?$/);
   if (!match) return null;
   const [y, mo, d] = dateStr.split('-').map(Number);
-  return new Date(y, mo - 1, d, Number(match[1]), Number(match[2]), 0).toISOString();
+  return new Date(y, mo - 1, d, Number(match[1]), Number(match[2] || 0), 0).toISOString();
 }

@@ -60,8 +60,12 @@ export function isoToMinutes(iso) {
   return d.getHours() * 60 + d.getMinutes();
 }
 
+/**
+ * "9h30", "09:30", "0930", "9" → minutes depuis minuit ; sinon null.
+ * L'heure seule vaut l'heure pile, pour accepter une saisie en cours.
+ */
 export function hhmmToMinutes(text) {
-  const m = /^\s*([01]?\d|2[0-3])\s*[:hH]\s*([0-5]\d)?\s*$/.exec(text || '');
+  const m = /^\s*([01]?\d|2[0-3])\s*(?:[:hH]\s*([0-5]\d)?)?\s*$/.exec(text || '');
   if (!m) return null;
   return Number(m[1]) * 60 + Number(m[2] || 0);
 }

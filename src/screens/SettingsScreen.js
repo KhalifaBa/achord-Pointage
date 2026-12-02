@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { loadSettings, saveSettings, loadTimings, todayStr } from '../utils/storage';
+import { loadSettings, saveSettings, loadTimings, todayStr, maskHHmm, normalizeHHmm } from '../utils/storage';
 import { ensureNotificationPermission, scheduleReminders } from '../utils/reminders';
 import { exportBackup, importBackup } from '../utils/backup';
 import { notify } from '../export/fileIO';
@@ -75,8 +75,8 @@ export default function SettingsScreen() {
       emailjsServiceId:  emailjsServiceId.trim(),
       emailjsTemplateId: emailjsTemplateId.trim(),
       emailjsPublicKey:  emailjsPublicKey.trim(),
-      expectedArrival:   expectedArrival.trim() || '09:30',
-      expectedDeparture: expectedDeparture.trim() || '18:00',
+      expectedArrival:   normalizeHHmm(expectedArrival, '09:30'),
+      expectedDeparture: normalizeHHmm(expectedDeparture, '18:00'),
       location:          location.trim(),
       remindersEnabled:  reminders,
     };
@@ -213,13 +213,13 @@ export default function SettingsScreen() {
             <View style={{ flexDirection: 'row', gap: spacing.md }}>
               <View style={{ flex: 1 }}>
                 <Field label="Arrivée théorique" placeholder="09:30"
-                  value={expectedArrival} onChangeText={setExpectedArrival}
-                  keyboardType="numbers-and-punctuation" colors={colors} mono />
+                  value={expectedArrival} onChangeText={(t) => setExpectedArrival(maskHHmm(t))}
+                  keyboardType="number-pad" colors={colors} mono />
               </View>
               <View style={{ flex: 1 }}>
                 <Field label="Départ théorique" placeholder="18:00"
-                  value={expectedDeparture} onChangeText={setExpectedDeparture}
-                  keyboardType="numbers-and-punctuation" colors={colors} mono />
+                  value={expectedDeparture} onChangeText={(t) => setExpectedDeparture(maskHHmm(t))}
+                  keyboardType="number-pad" colors={colors} mono />
               </View>
             </View>
           </View>
