@@ -1,6 +1,7 @@
 // Tests rapides, sans téléphone ni fichier de l'entreprise :  npm test
 import assert from 'node:assert/strict';
 import { computeMonth, formatHours, hhmmToMinutes, weekdayIndex, frenchHolidays } from '../src/export/monthModel.js';
+import { maskHHmm, normalizeHHmm, computeDelta } from '../src/utils/storage.js';
 import { nextQuickStep } from '../src/utils/quickStep.js';
 import { buildBackup, planRestore } from '../src/utils/backupData.js';
 
@@ -69,6 +70,67 @@ test('sauvegarde : sans clés API, restauration qui garde les clés du télépho
   assert.equal(restored.brevoApiKey, 'PHONE_KEY');
   assert.equal(restored.location, 'Bureau');
   assert.throws(() => planRestore({ app: 'autre' }, null));
+});
+
+test('saisie des horaires : chiffres seulement, deux points automatiques', () => {
+  // Frappe de "0930", chiffre par chiffre
+  assert.equal(maskHHmm(''), '');
+  assert.equal(maskHHmm('0'), '0');
+  assert.equal(maskHHmm('09'), '09');
+  assert.equal(maskHHmm('093'), '09:3');
+  assert.equal(maskHHmm('0930'), '09:30');
+
+  // Lettres et ponctuation : ignorées
+  assert.equal(maskHHmm('abc'), '');
+  assert.equal(maskHHmm('9h30'), '09:30');
+  assert.equal(maskHHmm('09:30'), '09:30');
+  assert.equal(maskHHmm('09/30'), '09:30');
+
+  // Heure à un chiffre : complétée toute seule (aucune heure ne commence par 3-9)
+  assert.equal(maskHHmm('9'), '09');
+  assert.equal(maskHHmm('93'), '09:3');
+  assert.equal(maskHHmm('930'), '09:30');
+  assert.equal(maskHHmm('8'), '08');
+  // ...mais 0, 1 et 2 peuvent commencer une heure à deux chiffres
+  assert.equal(maskHHmm('1'), '1');
+  assert.equal(maskHHmm('18'), '18');
+  assert.equal(maskHHmm('1800'), '18:00');
+  assert.equal(maskHHmm('2359'), '23:59');
+
+  // Jamais plus de 4 chiffres
+  assert.equal(maskHHmm('093045'), '09:30');
+
+  // Effacer doit redescendre sans rester bloqué sur "09:"
+  assert.equal(maskHHmm('09:3'), '09:3');
+  assert.equal(maskHHmm('09:'), '09');
+  assert.equal(maskHHmm('09'), '09');
+  assert.equal(maskHHmm('0'), '0');
+});
+
+test('heure incomplète : complétée, jamais stockée à moitié', () => {
+  assert.equal(normalizeHHmm('9'), '09:00');
+  assert.equal(normalizeHHmm('09'), '09:00');
+  assert.equal(normalizeHHmm('09:'), '09:00');
+  assert.equal(normalizeHHmm('09:30'), '09:30');
+  assert.equal(normalizeHHmm('23:59'), '23:59');
+
+  // Hors plage ou illisible → on garde la valeur de repli
+  assert.equal(normalizeHHmm('24:00', '09:30'), '09:30');
+  assert.equal(normalizeHHmm('09:3', '09:30'), '09:30');
+  assert.equal(normalizeHHmm('', '18:00'), '18:00');
+  assert.equal(normalizeHHmm('nimporte', '18:00'), '18:00');
+
+  // Une heure seule reste exploitable à la saisie
+  assert.equal(hhmmToMinutes('9'), 540);
+  assert.equal(hhmmToMinutes('09:30'), 570);
+  assert.equal(hhmmToMinutes('25:00'), null);
+  assert.equal(hhmmToMinutes(''), null);
+
+  // computeDelta ne doit pas renvoyer NaN sur une heure incomplète
+  const iso = new Date(2026, 11, 2, 9, 45).toISOString();
+  assert.equal(computeDelta(iso, '09:30', '2026-12-02', 'arrival'), -15);
+  assert.equal(computeDelta(iso, '9', '2026-12-02', 'arrival'), -45);
+  assert.equal(computeDelta(iso, 'cassé', '2026-12-02', 'arrival'), null);
 });
 
 console.log(`\n${n} tests OK`);

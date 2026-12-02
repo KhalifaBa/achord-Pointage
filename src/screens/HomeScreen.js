@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTimings } from '../hooks/useTimings';
 import {
   loadSettings, formatTime, formatDateFr, computeSummary, formatDuration,
-  lunchCheck, LUNCH_MIN_MINUTES, parseTimeInput,
+  lunchCheck, LUNCH_MIN_MINUTES, parseTimeInput, maskHHmm,
 } from '../utils/storage';
 import { sendTimingEmail } from '../utils/email';
 import { useTheme } from '../utils/ThemeContext';
@@ -336,10 +336,10 @@ export default function HomeScreen({ navigation }) {
                   { borderColor: editError ? (colors.danger || '#e74c3c') : colors.border, color: colors.textPrimary, backgroundColor: colors.bgInput },
                 ]}
                 value={editInput}
-                onChangeText={(t) => { setEditInput(t); setEditError(''); }}
+                onChangeText={(t) => { setEditInput(maskHHmm(t)); setEditError(''); }}
                 placeholder="HH:mm"
                 placeholderTextColor={colors.textMuted}
-                keyboardType="numbers-and-punctuation"
+                keyboardType="number-pad"
                 autoFocus
                 maxLength={5}
               />

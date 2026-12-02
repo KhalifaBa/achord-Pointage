@@ -13,7 +13,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../utils/ThemeContext';
 import { spacing, radius } from '../utils/theme';
-import { loadSettings, loadTimings, saveTimings, parseTimeInput, durationMinutes } from '../utils/storage';
+import { loadSettings, loadTimings, saveTimings, parseTimeInput, durationMinutes, maskHHmm } from '../utils/storage';
 import {
   computeMonth, isoToMinutes, minutesToHHmm, formatHours, hhmmToMinutes,
   dayNumber, dateStrFromDayNumber, weekdayIndex, frenchHolidays, ABSENCE_PROJECTS,
@@ -356,10 +356,10 @@ export default function ExportScreen({ navigation }) {
                   <TextInput
                     style={s.formInput}
                     value={editForm[k]}
-                    onChangeText={(v) => { setEditForm({ ...editForm, [k]: v }); setEditError(''); }}
+                    onChangeText={(v) => { setEditForm({ ...editForm, [k]: maskHHmm(v) }); setEditError(''); }}
                     placeholder="--:--"
                     placeholderTextColor={colors.textMuted}
-                    keyboardType="numbers-and-punctuation"
+                    keyboardType="number-pad"
                     maxLength={5}
                   />
                 </View>
